@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Face Analysis System - AI Character Reader</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 25px;
+            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-align: center;
+            padding: 40px 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="20" cy="20" r="2" fill="rgba(255,255,255,0.1)"/><circle cx="80" cy="80" r="2" fill="rgba(255,255,255,0.1)"/><circle cx="40" cy="60" r="1" fill="rgba(255,255,255,0.1)"/><circle cx="90" cy="30" r="1" fill="rgba(255,255,255,0.1)"/></svg>');
+            animation: float 20s infinite linear;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px) translateX(0px); }
+            33% { transform: translateY(-10px) translateX(5px); }
+            66% { transform: translateY(5px) translateX(-5px); }
+            100% { transform: translateY(0px) translateX(0px); }
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            text-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            position: relative;
+            z-index: 2;
+        }
+
+        .header .subtitle {
+            font-size: 1.3rem;
+            opacity: 0.95;
+            position: relative;
+            z-index: 2;
+            font-weight: 300;
+        }
+
+        .main-content {
+            padding: 50px 40px;
+        }
+
+        .upload-section {
+            text-align: center;
+            margin-bottom: 50px;
+            padding: 60px 40px;
+            border: 3px dashed #667eea;
+            border-radius: 20px;
+            background: linear-gradient(135deg, #f8fdff 0%, #e3f2fd 100%);
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-section::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(102, 126, 234, 0.05) 0%, transparent 70%);
+            transform: scale(0);
+            transition: transform 0.6s ease;
+        }
+
+        .upload-section:hover::before {
+            transform: scale(1);
+        }
+
+        .upload-section:hover {
+            border-color: #764ba2;
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(102, 126, 234, 0.2);
+        }
+
+        .upload-section.dragover {
+            border-color: #764ba2;
+            background: linear-gradient(135deg, #e8f5e8 0%, #f0f8f0 100%);
+            transform: scale(1.02);
+            box-shadow: 0 25px 50px rgba(118, 75, 162, 0.3);
+        }
+
+        .upload-icon {
+            font-size: 5rem;
+            margin-bottom: 25px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            position: relative;
+            z-index: 2;
+        }
+
+        .upload-title {
+            font-size: 2rem;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: 600;
+            position: relative;
+            z-index: 2;
+        }
+
+        .upload-desc {
+            font-size: 1.1rem;
+            color: #666;
+            margin-bottom: 30px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 18px 40px;
+            border-radius: 50px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+            position: relative;
+            z-index: 2;
+            font-weight: 600;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 35px rgba(102, 126, 234, 0.4);
+        }
+
+        .preview-section {
+            display: none;
+            margin: 40px 0;
+            text-align: center;
+        }
+
+        .image-preview {
+            max-width: 400px;
+            max-height: 400px;
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.1);
+            margin: 0 auto 30px;
+            display: block;
+            border: 5px solid white;
+        }
+
+        .custom-prompt-section {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 40px;
+            border-radius: 20px;
+            margin-bottom: 40px;
+            border: 1px solid #e1e5e9;
+        }
+
+        .custom-prompt-section h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .custom-prompt-section h3::before {
+            content: '⚙️';
+            margin-right: 12px;
+            font-size: 1.8rem;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #333;
+            font-size: 1.1rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #e1e5e9;
+            border-radius: 15px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .analyze-btn {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+            border: none;
+            padding: 20px 50px;
+            border-radius: 50px;
+            font-size: 1.3rem;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            box-shadow: 0 8px 25px rgba(255, 107, 107, 0.3);
+            width: 100%;
+            font-weight: 600;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .analyze-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.6s;
+        }
+
+        .analyze-btn:hover::before {
+            left: 100%;
+        }
+
+        .analyze-btn:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 35px rgba(255, 107, 107, 0.4);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 50px 0;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 25px;
+        }
+
+        .loading-text {
+            font-size: 1.2rem;
+            color: #666;
+            font-weight: 500;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+            margin-top: 50px;
+        }
+
+        .analysis-result {
+            background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+            border: 1px solid #e1e5e9;
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .analysis-result::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+        }
+
+        .analysis-result h3 {
+            color: #333;
+            margin-bottom: 25px;
+            font-size: 1.8rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .analysis-result h3::before {
+            content: '🧠';
+            margin-right: 15px;
+            font-size: 2rem;
+        }
+
+        .analysis-result p {
+            line-height: 1.8;
+            color: #555;
+            font-size: 1.1rem;
+        }
+
+        .report-section {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            padding: 40px;
+            border-radius: 20px;
+            margin-top: 30px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .report-section::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+            animation: float 15s infinite ease-in-out;
+        }
+
+        .report-section h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .report-section h3::before {
+            content: '📊';
+            margin-right: 15px;
+            font-size: 2rem;
+        }
+
+        .report-section p {
+            color: #555;
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .report-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .report-btn {
+            background: linear-gradient(135deg, #43e97b, #38f9d7);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(67, 233, 123, 0.3);
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .report-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(67, 233, 123, 0.4);
+        }
+
+        .error {
+            background: linear-gradient(135deg, #fff5f5 0%, #fed7d7 100%);
+            border: 1px solid #feb2b2;
+            color: #c53030;
+            padding: 20px;
+            border-radius: 15px;
+            margin: 30px 0;
+            display: none;
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+
+        .success-indicator {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            display: none;
+            z-index: 1000;
+            box-shadow: 0 10px 25px rgba(72, 187, 120, 0.3);
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 30px 20px;
+            }
+            
+            .header h1 {
+                font-size: 2.2rem;
+            }
+            
+            .upload-section {
+                padding: 40px 20px;
+            }
+
+            .report-actions {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .report-btn {
+                width: 100%;
+                max-width: 250px;
+            }
+        }
+
+        /* Pulse animation for analyze button when ready */
+        .analyze-btn.ready {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 8px 25px rgba(255, 107, 107, 0.3);
+            }
+            50% {
+                box-shadow: 0 8px 25px rgba(255, 107, 107, 0.6);
+            }
+            100% {
+                box-shadow: 0 8px 25px rgba(255, 107, 107, 0.3);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔮 The Inner Decoder</h1>
+            <p class="subtitle">ค้นพบตัวตนผ่านการวิเคราะห์ใบหน้า</p>
+        </div>
+
+        <div class="main-content">
+            <!-- Upload Section -->
+            <div class="upload-section" id="uploadSection">
+                <div class="upload-icon">📸</div>
+                <h3 class="upload-title">อัพโหลดรูปใบหน้า</h3>
+                <p class="upload-desc">ลากและวางไฟล์รูปภาพ หรือคลิกเพื่อเลือกไฟล์<br>รองรับไฟล์ JPG, PNG, WEBP</p>
+                <input type="file" class="file-input" id="fileInput" accept="image/*">
+                <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                    🚀 เลือกรูปภาพ
+                </button>
+            </div>
+
+            <!-- Preview Section -->
+            <div class="preview-section" id="previewSection">
+                <img id="imagePreview" class="image-preview" alt="Preview">
+            </div>
+
+            <!-- Custom Prompt Section -->
+            <div class="custom-prompt-section">
+                <h3>สิ่งที่ท่านอยากทราบ หรือเน้นเป็นพิเศษ</h3>
+                <div class="form-group">
+                    <label for="customPrompt">รายละเอียดที่ต้องการ:</label>
+                    <textarea class="form-control" id="customPrompt" rows="4" 
+                              placeholder="เช่น มุ่งเน้นวิเคราะห์ด้านการงาน, ความสัมพันธ์, จุดแข็ง-จุดอ่อน, หรือแนวทางการพัฒนาตนเอง..."></textarea>
+                </div>
+                <button class="analyze-btn" id="analyzeBtn" onclick="analyzeImage()">
+                    🔮 ส่งข้อมูลให้ Reader
+                </button>
+            </div>
+
+            <!-- Loading -->
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p class="loading-text">🔮 The Inner Decoder กำลังอ่านข้อมูล กรุณารอสักครู่...</p>
+            </div>
+
+            <!-- Error Message -->
+            <div class="error" id="errorMessage"></div>
+
+            <!-- Success Indicator -->
+            <div class="success-indicator" id="successIndicator">
+                ✅ วิเคราะห์เสร็จสมบูรณ์!
+            </div>
+
+            <!-- Results -->
+            <div class="results" id="results">
+                <div class="analysis-result">
+                    <h3>ผลการวิเคราะห์บุคลิกภาพ</h3>
+                    <div id="analysisContent"></div>
+                </div>
+
+                <div class="report-section">
+                    <h3>สร้างรายงานละเอียด</h3>
+                    <p>ผลการวิเคราะห์พร้อมแล้ว สามารถสร้างรายงานในรูปแบบต่างๆ สำหรับเก็บไว้หรือแชร์ต่อได้</p>
+                    <div class="report-actions">
+                        <button class="report-btn" onclick="generateReport('pdf')">
+                            📄 PDF Report
+                        </button>
+                        <button class="report-btn" onclick="generateReport('word')">
+                            📝 Word Document
+                        </button>
+                        <button class="report-btn" onclick="generateReport('json')">
+                            📋 JSON Data
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== CONFIGURATION ==========
+        // ใส่ OpenAI API Key ของคุณที่นี่ (ในการใช้งานจริงควรใส่ใน environment variable)
+        const OPENAI_API_KEY = 'YOUR_OPENAI_API_KEY_HERE';
+        
+        // Backend API endpoint (หากมีการสร้าง backend)
+        const BACKEND_API_URL = 'YOUR_BACKEND_API_URL_HERE';
+        // ===================================
+
+        let currentImage = null;
+        let analysisData = null;
+
+        // File upload handlers
+        const fileInput = document.getElementById('fileInput');
+        const uploadSection = document.getElementById('uploadSection');
+        const previewSection = document.getElementById('previewSection');
+        const imagePreview = document.getElementById('imagePreview');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+
+        fileInput.addEventListener('change', handleFileSelect);
+
+        // Drag and drop handlers
+        uploadSection.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadSection.classList.add('dragover');
+        });
+
+        uploadSection.addEventListener('dragleave', () => {
+            uploadSection.classList.remove('dragover');
+        });
+
+        uploadSection.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (file) {
+                handleFile(file);
+            }
+        }
+
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                showError('กรุณาเลือกไฟล์รูปภาพเท่านั้น (JPG, PNG, WEBP)');
+                return;
+            }
+
+            // Check file size (max 10MB)
+            if (file.size > 10 * 1024 * 1024) {
+                showError('ไฟล์รูปภาพใหญ่เกินไป กรุณาเลือกไฟล์ที่มีขนาดไม่เกิน 10MB');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                currentImage = e.target.result;
+                imagePreview.src = currentImage;
+                previewSection.style.display = 'block';
+                
+                // Add ready state to analyze button
+                analyzeBtn.classList.add('ready');
+                
+                // Smooth scroll to preview
+                previewSection.scrollIntoView({ behavior: 'smooth' });
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Analysis function with backend integration
+        async function analyzeImage() {
+            if (!currentImage) {
+                showError('กรุณาเลือกรูปภาพก่อน');
+                return;
+            }
+
+            const customPrompt = document.getElementById('customPrompt').value.trim();
+            const defaultPrompt = `วิเคราะห์บุคลิกภาพและลักษณะนิสัยจากใบหน้าในรูปภาพนี้ โดยดูจากลักษณะทางกายภาพต่างๆ เช่น รูปหน้า ดวงตา คิ้ว จมูก ปาก และแววตา ให้ผลการวิเคราะห์ในด้านต่างๆ ดังนี้:
+
+1. บุคลิกภาพโดยรวม
+2. จุดแข็งและจุดอ่อน
+3. ลักษณะการทำงาน
+4. ความสัมพันธ์กับผู้อื่น
+5. แนวโน้มในอนาคต
+6. คำแนะนำสำหรับการพัฒนาตนเอง
+
+กรุณาตอบเป็นภาษาไทยและให้รายละเอียดที่เป็นประโยชน์อย่างละเอียด`;
+
+            const prompt = customPrompt || defaultPrompt;
+
+            showLoading(true);
+            hideError();
+            analyzeBtn.classList.remove('ready');
+
+            try {
+                // Option 1: Direct API call (for demo purposes)
+                // ในการใช้งานจริงควรเรียกผ่าน backend เพื่อความปลอดภัย
+                const response = await callOpenAIDirectly(prompt);
+                
+                // Option 2: Backend API call (recommended for production)
+                // const response = await callBackendAPI(currentImage, prompt);
+                
+                analysisData = response;
+                displayResults(analysisData);
+                showSuccess();
+                
+            } catch (error) {
+                console.error('Analysis error:', error);
+                showError(`เกิดข้อผิดพลาดในการวิเคราะห์: ${error.message}`);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Direct OpenAI API call (for demo - not recommended for production)
+        async function callOpenAIDirectly(prompt) {
+            if (OPENAI_API_KEY === 'YOUR_OPENAI_API_KEY_HERE') {
+                throw new Error('กรุณาตั้งค่า OpenAI API Key ในโค้ด');
+            }
+
+            const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${OPENAI_API_KEY}`
+                },
+                body: JSON.stringify({
+                    model: "gpt-4-vision-preview",
+                    messages: [
+                        {
+                            role: "user",
+                            content: [
+                                {
+                                    type: "text",
+                                    text: prompt
+                                },
+                                {
+                                    type: "image_url",
+                                    image_url: {
+                                        url: currentImage
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    max_tokens: 2000
+                })
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error?.message || 'API request failed');
+            }
+
+            const data = await response.json();
+            return data.choices[0].message.content;
+        }
+
+        // Backend API call (recommended approach)
+        async function callBackendAPI(imageData, prompt) {
+            if (BACKEND_API_URL === 'YOUR_BACKEND_API_URL_HERE') {
+                throw new Error('กรุณาตั้งค่า Backend API URL');
+            }
+
+            const response = await fetch(`${BACKEND_API_URL}/analyze-face`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    image: imageData,
+                    prompt: prompt
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error('Backend API request failed');
+            }
+
+            const data = await response.json();
+            return data.analysis;
+        }
+
+        function displayResults(analysis) {
+            const analysisContent = document.getElementById('analysisContent');
+            const results = document.getElementById('results');
+            
+            // Format the analysis text with better presentation
+            const formattedAnalysis = analysis
+                .replace(/\n/g, '<br>')
+                .replace(/(\d+\.\s)/g, '<br><strong>$1</strong>')
+                .replace(/(\*\*[^*]+\*\*)/g, '<strong>$1</strong>')
+                .replace(/\*\*/g, '');
+            
+            analysisContent.innerHTML = formattedAnalysis;
+            
+            results.style.display = 'block';
+            results.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Report generation functions
+        function generateReport(format) {
+            if (!analysisData) {
+                showError('ยังไม่มีข้อมูลการวิเคราะห์');
+                return;
+            }
+
+            const reportData = {
+                timestamp: new Date().toLocaleString('th-TH'),
+                analysis: analysisData,
+                format: format
+            };
+
+            switch (format) {
+                case 'pdf':
+                    generatePDFReport(reportData);
+                    break;
+                case 'word':
+                    generateWordReport(reportData);
+                    break;
+                case 'json':
+                    generateJSONReport(reportData);
+                    break;
+            }
+        }
+
+        function generatePDFReport(data) {
+            const reportHTML = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    <title>AI Face Character Analysis Report</title>
+                    <style>
+                        body { 
+                            font-family: 'Sarabun', 'Segoe UI', sans-serif; 
+                            margin: 40px; 
+                            line-height: 1.6;
+                            color: #333;
+                        }
+                        .header { 
+                            text-align: center; 
+                            border-bottom: 3px solid #667eea; 
+                            padding-bottom: 30px; 
+                            margin-bottom: 40px;
+                        }
+                        .header h1 {
+                            color: #667eea;
+                            font-size: 2.5em;
+                            margin-bottom: 10px;
+                        }
+                        .content { 
+                            margin-top: 30px; 
+                            line-height: 1.8; 
+                            font-size: 14px;
+                        }
+                        .timestamp { 
+                            color: #666; 
+                            font-size: 0.9em; 
+                            font-style: italic;
+                        }
+                        strong { color: #667eea; }
+                        .section { margin-bottom: 25px; }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h1>🧠 AI Face Character Analysis Report</h1>
+                        <p class="timestamp">Generated: ${data.timestamp}</p>
+                    </div>
+                    <div class="content">
+                        ${data.analysis.replace(/\n/g, '<br>').replace(/(\d+\.\s)/g, '<br><div class="section"><strong>$1</strong>')}
+                    </div>
+                </body>
+                </html>
+            `;
+            
+            const blob = new Blob([reportHTML], { type: 'text/html' });
+            downloadFile(blob, `ai-face-analysis-${Date.now()}.html`);
+        }
+
+        function generateWordReport(data) {
+            const docContent = `AI Face Character Analysis Report
+Generated: ${data.timestamp}
+
+================================================
+
+${data.analysis}
+
+================================================
+Report generated by AI Face Character Reader System
+            `;
+            
+            const blob = new Blob([docContent], { type: 'text/plain' });
+            downloadFile(blob, `ai-face-analysis-${Date.now()}.txt`);
+        }
+
+        function generateJSONReport(data) {
+            const jsonReport = {
+                reportType: "AI Face Character Analysis",
+                generatedAt: data.timestamp,
+                analysis: data.analysis,
+                metadata: {
+                    version: "2.0",
+                    format: "JSON",
+                    system: "AI Face Character Reader"
+                }
+            };
+            
+            const blob = new Blob([JSON.stringify(jsonReport, null, 2)], { type: 'application/json' });
+            downloadFile(blob, `ai-face-analysis-${Date.now()}.json`);
+        }
+
+        function downloadFile(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Utility functions
+        function showLoading(show) {
+            const loading = document.getElementById('loading');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            
+            loading.style.display = show ? 'block' : 'none';
+            analyzeBtn.disabled = show;
+            
+            if (show) {
+                analyzeBtn.innerHTML = '🔄 Reader กำลังอ่านข้อมูล...';
+                loading.scrollIntoView({ behavior: 'smooth' });
+            } else {
+                analyzeBtn.innerHTML = '🔮 ส่งข้อมูลให้ Reader';
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.innerHTML = `⚠️ ${message}`;
+            errorDiv.style.display = 'block';
+            errorDiv.scrollIntoView({ behavior: 'smooth' });
+            
+            // Auto hide after 8 seconds
+            setTimeout(() => {
+                hideError();
+            }, 8000);
+        }
+
+        function hideError() {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.style.display = 'none';
+        }
+
+        function showSuccess() {
+            const successDiv = document.getElementById('successIndicator');
+            successDiv.style.display = 'block';
+            
+            // Auto hide after 3 seconds
+            setTimeout(() => {
+                successDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        // Initialize tooltips and enhanced UX
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add smooth scrolling for all internal links
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    document.querySelector(this.getAttribute('href')).scrollIntoView({
+                        behavior: 'smooth'
+                    });
+                });
+            });
+
+            // Add keyboard shortcuts
+            document.addEventListener('keydown', function(e) {
+                // Ctrl/Cmd + U to trigger file upload
+                if ((e.ctrlKey || e.metaKey) && e.key === 'u') {
+                    e.preventDefault();
+                    document.getElementById('fileInput').click();
+                }
+                
+                // Enter to analyze (if image is loaded)
+                if (e.key === 'Enter' && currentImage && !document.getElementById('analyzeBtn').disabled) {
+                    analyzeImage();
+                }
+            });
+
+            // Add paste support for images
+            document.addEventListener('paste', function(e) {
+                const items = e.clipboardData.items;
+                for (let i = 0; i < items.length; i++) {
+                    if (items[i].type.indexOf('image') !== -1) {
+                        const blob = items[i].getAsFile();
+                        handleFile(blob);
+                        break;
+                    }
+                }
+            });
+
+            console.log('🔮 The Inner Decoder System Initialized');
+            console.log('💡 Tips: ');
+            console.log('   - Ctrl/Cmd + U: Quick upload');
+            console.log('   - Enter: Start analysis');
+            console.log('   - Ctrl/Cmd + V: Paste image from clipboard');
+        });
+    </script>
+</body>
+</html>
